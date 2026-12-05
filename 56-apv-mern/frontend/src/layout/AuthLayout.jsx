@@ -1,20 +1,21 @@
-import React  from "react";
-import { Outlet } from "react-router-dom";
+import { Link, Outlet, useLocation } from "react-router-dom"
+import Marca from "../components/Marca.jsx"
 
-const AuthLayout = () => {
-    return (
-        <>
-            {/* <h1> Administrar de Pacientes de Veterinario </h1> */}
-
-            <main className="container mx-auto grid md:grid-cols-2 gap-10 mt-10 p-5 items-center"> 
-                <Outlet /> {/* El Outlet es un componente de React Router que se utiliza para renderizar los componentes hijos dentro de un componente padre. 
-                En este caso, el AuthLayout actúa como un contenedor para las páginas de autenticación (como Login y Register),
-                y el Outlet se encargará de renderizar el contenido específico de cada una de esas páginas cuando se navegue a ellas. 
-                Esto permite mantener una estructura de diseño consistente para todas las páginas de autenticación, mientras que el 
-                contenido específico de cada página se renderiza dinámicamente dentro del mismo layout. */}
-            </main>
-        </>
-    )
+export default function AuthLayout() {
+    const registro = useLocation().pathname === "/registrar"
+    return <div className="public-shell">
+        <header className="masthead">
+            <Marca />
+            <Link className="outline-link" to={registro ? "/" : "/registrar"}>{registro ? "Iniciar sesión" : "Crear cuenta"} <span aria-hidden="true">↗</span></Link>
+        </header>
+        <main className="auth-grid">
+            <aside className="clinic-photo" aria-label="Administración veterinaria">
+                <div className="photo-caption">
+                    <p className="kicker">Administración clínica</p>
+                    <h2>Gestión de<br/>pacientes <em>veterinarios.</em></h2>
+                </div>
+            </aside>
+            <section className="auth-content"><div className="auth-form"><Outlet /></div></section>
+        </main>
+    </div>
 }
-
-export default AuthLayout

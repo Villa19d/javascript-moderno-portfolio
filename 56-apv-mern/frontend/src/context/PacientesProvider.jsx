@@ -7,9 +7,12 @@ const PacientesContext = createContext()
 const PacientesProvider = ({ children }) => {
     const [pacientes, setPacientes] = useState([])
     const [paciente, setPaciente] = useState({}) // paciente en edición
+    const [cargando, setCargando] = useState(true)
+    const [error, setError] = useState("")
     const { auth } = useAuth()
 
     useEffect(() => {
+        let activo = true
         const obtenerPacientes = async () => {
             try {
                 const token = localStorage.getItem("token")
@@ -17,12 +20,15 @@ const PacientesProvider = ({ children }) => {
                 const { data } = await clienteAxios.get("/pacientes", {
                     headers: { Authorization: `Bearer ${token}` }
                 })
-                setPacientes(data)
-            } catch (error) {
-                console.error("Error al obtener pacientes:", error)
+                if (activo) setPacientes(data)
+            } catch {
+                if (activo) setError("No se pudieron cargar los expedientes.")
+            } finally {
+                if (activo) setCargando(false)
             }
         }
         if (auth?._id) obtenerPacientes()
+        return () => { activo = false }
     }, [auth])
 
     const guardarPaciente = async (datosPaciente) => {
@@ -43,8 +49,7 @@ const PacientesProvider = ({ children }) => {
             // Nuevo
             try {
                 const { data } = await clienteAxios.post("/pacientes", datosPaciente, config)
-                const { createdAt, updatedAt, __v, ...pacienteAlmacenado } = data
-                setPacientes([...pacientes, pacienteAlmacenado])
+                setPacientes(previos => [...previos, data])
                 return { ok: true }
             } catch (error) {
                 return { ok: false, msg: error.response?.data?.error || "Error al guardar" }
@@ -73,7 +78,7 @@ const PacientesProvider = ({ children }) => {
     return (
         <PacientesContext.Provider value={{
             pacientes,
-            guardarPaciente,
+            cargando, error, guardarPaciente,
             setEdicion,
             paciente,
             eliminarPaciente
