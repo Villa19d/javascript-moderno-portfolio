@@ -1,5 +1,5 @@
 import express from "express";
-import connectDB from "./config/db.js";
+import connectDB, { registrarErrorDB } from "./config/db.js";
 import dotenv from "dotenv";
 import veterinarioRoutes from "./routes/veterinarioRoutes.js";
 import pacienteRoutes from "./routes/pacienteRoutes.js";
@@ -9,9 +9,6 @@ import cors from "cors";
 dotenv.config();
 
 const app = express();
-
-// 2. Conectar a la DB
-connectDB();
 
 const corsOptions = {
     origin: function (origin, callback) {
@@ -39,14 +36,27 @@ const corsOptions = {
 app.use(cors(corsOptions));
 app.use(express.json());
 
-// Tus rutas
+// Durante un arranque en frío, la primera petición espera la conexión.
+app.use("/api", async (req, res, next) => {
+    try {
+        await connectDB();
+    } catch (error) {
+        registrarErrorDB("conexión", error);
+        return res.status(503).json({ error: "La base de datos no está disponible. Intenta de nuevo en unos minutos." });
+    }
+    next();
+});
+
+
 app.use("/api/veterinarios", veterinarioRoutes);
 app.use("/api/pacientes", pacienteRoutes);
 
 const PORT = process.env.PORT || 4000;
-app.listen(PORT, () => {
-    console.log(`Servidor corriendo en el puerto ${PORT}`);
-});
+if (!process.env.VERCEL) {
+    app.listen(PORT, process.env.HOST || undefined, () => {
+        console.log(`Servidor corriendo en el puerto ${PORT}`);
+    });
+}
 
 // Exportar la app para Vercel Serverless Functions
 export default app;

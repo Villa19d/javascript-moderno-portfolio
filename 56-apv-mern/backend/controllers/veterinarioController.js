@@ -1,4 +1,5 @@
 import bcrypt from "bcrypt";
+import { registrarErrorDB } from "../config/db.js";
 import { ErrorCorreo } from "../helpers/enviarCorreo.js";
 import Veterinario from "../models/Veterinario.js";
 import generarJWT from "../helpers/generarJWT.js";
@@ -154,6 +155,7 @@ const olvidePassword = async (req, res) => {
         return res.json({ msj: mensaje });
     } catch (error) {
         if (error instanceof ErrorCorreo) return res.status(503).json({ error: error.message });
+        registrarErrorDB("recuperación", error);
         return res.status(500).json({ error: "No se pudo procesar la recuperación de contraseña." });
     }
 };
