@@ -1,63 +1,35 @@
-import React from "react";
-import {Link, useNavigate} from "react-router-dom";
-import { Outlet } from "react-router-dom";
-import useAuth from "../hooks/useAuth.jsx";
-import { useState } from "react";
-import clienteAxios from "../config/axios.jsx";
-import Alert from "../components/Alerta.jsx";
+import { Link, useNavigate } from "react-router-dom"
+import Campo from "../components/Campo.jsx"
+import Alerta from "../components/Alerta.jsx"
+import useAuth from "../hooks/useAuth.jsx"
+import useSolicitud from "../hooks/useSolicitud.js"
+import clienteAxios from "../config/axios.jsx"
 
-const Login = () => {
-    const [email, setEmail] = useState("");
-    const [password, setPassword] = useState("");
-    const [alerta, setAlerta] = useState({});
-    const { autenticarUsuario } = useAuth()
+export default function Login() {
     const navigate = useNavigate()
-
-    const handleSubmit = async e => {
-        e.preventDefault();
-        if(email === "" || password === ""){
-            setAlerta({msg: "Todos los campos son obligatorios", error: true, type: 'red'})
-            return
-        }
-        try {
-            const {data} = await clienteAxios.post("/veterinarios/login", {email, password})
-            console.log("Respuesta del backend al iniciar sesión:", data);
-            //Almacenanado en cookies el token de autenticación para mantener la sesión del usuario activa. Esto permite que el usuario permanezca autenticado incluso después de cerrar y volver a abrir la aplicación, facilitando el acceso a las funcionalidades protegidas sin necesidad de iniciar sesión nuevamente.
-            localStorage.setItem("token", data.token) // Almacena el token de autenticación en el almacenamiento local del navegador utilizando localStorage.setItem. Esto permite que el token esté disponible para futuras solicitudes al backend, lo que facilita la autenticación y autorización del usuario en la aplicación.
+    const { autenticarUsuario } = useAuth()
+    const { pendiente, alerta, ejecutar } = useSolicitud()
+    function enviar(evento) {
+        evento.preventDefault()
+        const datos = Object.fromEntries(new FormData(evento.currentTarget))
+        ejecutar(async () => {
+            const { data } = await clienteAxios.post("/veterinarios/login", datos)
+            localStorage.setItem("token", data.token)
             await autenticarUsuario()
-            setAlerta({msg: "Inicio de sesión exitoso", error: false, type: 'green'})
-            navigate("/admin") // Redirige al usuario a la página de administración después de un inicio de sesión exitoso utilizando la función navigate del hook useNavigate de React Router. Esto permite que el usuario acceda a las funcionalidades protegidas de la aplicación después de autenticarse correctamente.
-        } catch (error) {
-            console.error("Error al iniciar sesión:", error.response);
-            setAlerta({msg: error.response.data.error, error: true, type: 'red'})
-        }
+            navigate("/admin")
+        })
     }
-
-    return (
-        <>
-           <div>
-              <h1 className="text-3xl font-bold text-blue-500">Inicia sesion de Administrar tus <span className="text-blue-600">Pacientes</span> </h1>
-           </div>
-           <div>
-              {alerta.msg && <Alert alert={alerta}/>}
-              <form onSubmit={handleSubmit} className="my-10 bg-white shadow rounded-lg p-10">
-                 <div className="my-5">
-                    <label htmlFor="email" className="uppercase text-gray-600 block text-xl font-bold">Email</label>
-                    <input value={email} onChange={e => setEmail(e.target.value)} id="email" type="email" placeholder="Email de Registro" className="w-full mt-3 p-3 border rounded-xl bg-gray-50"/>
-                 </div>
-                 <div className="my-5">
-                    <label htmlFor="password" className="uppercase text-gray-600 block text-xl font-bold">Password</label>
-                    <input value={password} onChange={e => setPassword(e.target.value)} id="password" type="password" placeholder="Password de Registro" className="w-full mt-3 p-3 border rounded-xl bg-gray-50"/>
-                 </div>
-                 <input type="submit" value="Iniciar Sesion" className="bg-blue-700 w-full py-3 text-white uppercase font-bold rounded hover:cursor-pointer hover:bg-blue-800 transition-colors"/>
-              </form>
-              <nav className="lg:flex lg:justify-between">
-                 <Link to="/registrar" className="block text-center my-5 text-gray-500">¿No tienes una cuenta? Registrate</Link>
-                 <Link to="/olvide-password" className="block text-center my-5 text-gray-500">Olvide mi password</Link>
-              </nav>
-           </div>
-        </>
-    )
+    return <>
+        <p className="kicker">Portal veterinario</p>
+        <h1>Iniciar sesión</h1>
+        <p className="intro">Accede al expediente de tus pacientes y da seguimiento a sus consultas.</p>
+        <form onSubmit={enviar}>
+            <Campo etiqueta="Correo electrónico" name="email" type="email" autoComplete="username" placeholder="nombre@clinica.com" required />
+            <Campo etiqueta="Contraseña" name="password" type="password" autoComplete="current-password" placeholder="Tu contraseña" required />
+            <Link className="recovery" to="/olvide-password">¿Olvidaste tu contraseña?</Link>
+            <Alerta alert={alerta} />
+            <button className="primary" disabled={pendiente}>{pendiente ? "Ingresando…" : "Iniciar sesión"} <span aria-hidden="true">→</span></button>
+        </form>
+        <p className="form-footer">¿Aún no tienes cuenta? <Link to="/registrar">Regístrate</Link></p>
+    </>
 }
-
-export default Login
